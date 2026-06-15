@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>J'Y SERAI - QUINQUENNAT DES VERS</title>
+
+<style>
+
+body{
+    background:#111;
+    color:white;
+    text-align:center;
+    font-family:Arial, sans-serif;
+    padding:20px;
+}
+
+canvas{
+    max-width:100%;
+    border:2px solid orange;
+    margin-top:15px;
+    cursor:move;
+}
+
+.controls{
+    margin:15px;
+}
+
+input[type=range]{
+    width:300px;
+}
+
+button{
+    background:orange;
+    color:white;
+    border:none;
+    padding:12px 20px;
+    font-size:16px;
+    cursor:pointer;
+}
+
+</style>
+</head>
+
+<body>
+
+<h1>👑 J'Y SERAI</h1>
+<h2>QUINQUENNAT DES VERS</h2>
+
+<input type="file" id="upload" accept="image/*">
+
+<div class="controls">
+    Zoom :
+    <input type="range" id="zoom" min="0.5" max="3" step="0.01" value="1">
+</div>
+
+<canvas id="canvas" width="1024" height="1024"></canvas>
+
+<br><br>
+
+<button onclick="downloadImage()">
+Télécharger mon image
+</button>
+
+<script>
+
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+
+const frame = new Image();
+frame.src = 'frame.png';
+
+let photo = null;
+
+let scale = 1;
+let posX = 0;
+let posY = 0;
+
+let dragging = false;
+let startX = 0;
+let startY = 0;
+
+const hole = {
+    x:512,
+    y:540,
+    rx:180,
+    ry:260
+};
+
+document.getElementById('zoom').addEventListener('input', e=>{
+    scale = parseFloat(e.target.value);
+    draw();
+});
+
+document.getElementById('upload').addEventListener('change', function(e){
+
+    const file = e.target.files[0];
+
+    if(!file) return;
+
+    const reader = new FileReader();
+
+    reader.onload = function(event){
+
+        photo = new Image();
+
+        photo.onload = function(){
+
+            posX = canvas.width/2;
+            posY = canvas.height/2;
+
+            draw();
+        }
+
+        photo.src = event.target.result;
+    }
+
+    reader.readAsDataURL(file);
+
+});
+
+canvas.addEventListener('mousedown', e=>{
+
+    dragging = true;
+
+    startX = e.offsetX;
+    startY = e.offsetY;
+
+});
+
+canvas.addEventListener('mousemove', e=>{
+
+    if(!dragging) return;
+
+    posX += e.offsetX - startX;
+    posY += e.offsetY - startY;
+
+    startX = e.offsetX;
+    startY = e.offsetY;
+
+    draw();
+
+});
+
+canvas.addEventListener('mouseup', ()=> dragging=false);
+canvas.addEventListener('mouseleave', ()=> dragging=false);
+
+function draw(){
+
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+
+    if(photo){
+
+        ctx.save();
+
+        ctx.beginPath();
+
+        ctx.ellipse(
+            hole.x,
+            hole.y,
+            hole.rx,
+            hole.ry,
+            0,
+            0,
+            Math.PI*2
+        );
+
+        ctx.clip();
+
+        const w = photo.width * scale;
+        const h = photo.height * scale;
+
+        ctx.drawImage(
+            photo,
+            posX - w/2,
+            posY - h/2,
+            w,
+            h
+        );
+
+        ctx.restore();
+    }
+
+    ctx.drawImage(frame,0,0,canvas.width,canvas.height);
+}
+
+frame.onload = draw;
+
+function downloadImage(){
+
+    const link = document.createElement('a');
+
+    link.download = 'JY_SERAI_QUINQUENNAT_DES_VERS.png';
+
+    link.href = canvas.toDataURL('image/png');
+
+    link.click();
+}
+
+</script>
+
+</body>
+</html>
